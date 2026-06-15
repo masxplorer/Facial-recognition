@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Systeme de Reconnaissance Faciale</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            color: #333;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        h1 {
+            text-align: center;
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+
+        .status {
+            text-align: center;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 10px;
+            margin-bottom: 20px;
+            color: white;
+            font-weight: bold;
+            font-size: 1.1em;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            transition: transform 0.2s;
+        }
+
+        .section:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+        }
+
+        .section h2 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.5em;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        #live_video_img {
+            width: 100%;
+            height: auto;
+            border-radius: 10px;
+            border: 3px solid #667eea;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+            background: #000;
+            min-height: 300px;
+            object-fit: cover;
+        }
+
+        .person-list {
+            min-height: 60px;
+            padding: 10px;
+            background: white;
+            border-radius: 8px;
+            font-size: 1.1em;
+        }
+
+        .person-item {
+            display: inline-block;
+            background: #e7e9fc;
+            padding: 8px 15px;
+            margin: 5px;
+            border-radius: 20px;
+            font-weight: 500;
+            transition: all 0.3s;
+        }
+
+        .person-item.watched {
+            background: #ff6b6b;
+            color: white;
+            font-weight: bold;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .unrecognized-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 15px;
+            min-height: 150px;
+            padding: 10px;
+            background: white;
+            border-radius: 8px;
+        }
+
+        .unrecognized-item {
+            background: white;
+            padding: 10px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            transition: all 0.3s;
+            border: 2px solid #ff6b6b;
+        }
+
+        .unrecognized-item:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 12px rgba(255, 107, 107, 0.3);
+        }
+
+        .unrecognized-item img {
+            width: 100px;
+            height: 100px;
+            object-fit: cover;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            border: 2px solid #ff6b6b;
+        }
+
+        .unrecognized-item p {
+            font-weight: bold;
+            color: #ff6b6b;
+            font-size: 0.9em;
+        }
+
+        .control-panel {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 15px;
+            margin-top: 20px;
+            border: 2px solid #e9ecef;
+        }
+
+        .control-group {
+            margin-bottom: 20px;
+            padding: 15px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .control-group h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 1.2em;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+
+        input[type="text"],
+        input[type="number"] {
+            flex: 1;
+            min-width: 150px;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: all 0.3s;
+        }
+
+        input[type="text"]:focus,
+        input[type="number"]:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        button {
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: bold;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button.danger {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
+            box-shadow: 0 4px 15px rgba(255, 107, 107, 0.3);
+        }
+
+        button.danger:hover {
+            box-shadow: 0 6px 20px rgba(255, 107, 107, 0.4);
+        }
+
+        button.success {
+            background: linear-gradient(135deg, #51cf66 0%, #37b24d 100%);
+            box-shadow: 0 4px 15px rgba(81, 207, 102, 0.3);
+        }
+
+        button.success:hover {
+            box-shadow: 0 6px 20px rgba(81, 207, 102, 0.4);
+        }
+
+        .update-button {
+            width: 100%;
+            padding: 18px;
+            font-size: 1.3em;
+            margin-top: 20px;
+            background: linear-gradient(135deg, #51cf66 0%, #37b24d 100%);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 30px;
+            color: #999;
+            font-style: italic;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 0.9em;
+            font-weight: bold;
+            margin-left: 10px;
+        }
+
+        .badge.success {
+            background: #51cf66;
+            color: white;
+        }
+
+        .badge.warning {
+            background: #ffd43b;
+            color: #333;
+        }
+
+        .badge.danger {
+            background: #ff6b6b;
+            color: white;
+        }
+
+        @media (max-width: 768px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+            
+            h1 {
+                font-size: 1.8em;
+            }
+            
+            .input-group {
+                flex-direction: column;
+            }
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s linear infinite;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Systeme de Reconnaissance Faciale</h1>
+        <p class="subtitle">Detection en temps reel avec Watch List</p>
+        
+        <div class="status" id="status">
+            <span class="loading"></span> Initialisation...
+        </div>
+
+        <div class="grid">
+            <!-- la video qui tourne en direct -->
+            <div class="section">
+                <h2>Video en Direct</h2>
+                <img id="live_video_img" src="" alt="Video en direct"/>
+            </div>
+
+            <!-- toutes les personnes qu'on a reconnues -->
+            <div class="section">
+                <h2>Personnes Reconnues <span class="badge success" id="recognized_count">0</span></h2>
+                <div class="person-list" id="recognized_people">
+                    <div class="empty-state">Aucune personne reconnue</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- les personnes qu'on connait pas encore -->
+        <div class="section">
+            <h2> Personnes Non Reconnues <span class="badge danger" id="unrecognized_count">0</span></h2>
+            <div class="unrecognized-grid" id="unrecognized_people_div">
+                <div class="empty-state">Aucune personne non reconnue</div>
+            </div>
+        </div>
+
+        <!-- la liste des gens a surveiller -->
+        <div class="section">
+            <h2> Watch List <span class="badge warning" id="watchlist_count">0</span></h2>
+            <div class="person-list" id="watch_list">
+                <div class="empty-state">Aucune personne surveillee</div>
+            </div>
+        </div>
+
+        <!-- toutes les personnes enregistrees dans le systeme -->
+        <div class="section">
+            <h2>Personnes Connues <span class="badge success" id="known_count">0</span></h2>
+            <div class="person-list" id="known_people">
+                <div class="empty-state">Aucune personne enregistree</div>
+            </div>
+        </div>
+
+        <div class="control-panel">
+            <div class="control-group">
+                <h3> Classifier une Personne Inconnue</h3>
+                <div class="input-group">
+                    <input type="number" id="classify_id" placeholder="ID de la personne"/>
+                    <input type="text" id="classify_name_or_id" placeholder="Nom ou ID existant"/>
+                    <button class="success" onclick="classify()"> Classifier</button>
+                </div>
+            </div>
+            <div class="control-group">
+                <h3> Supprimer une Personne</h3>
+                <div class="input-group">
+                    <input type="number" id="delete_id" placeholder="ID a supprimer"/>
+                    <button class="danger" onclick="delete_id()"> Supprimer</button>
+                </div>
+            </div>
+            <div class="control-group">
+                <h3> Modifier la Watch List</h3>
+                <div class="input-group">
+                    <input type="number" id="watch_list_input" placeholder="ID"/>
+                    <button class="success" onclick="modify_watch_list('add')">Ajouter</button>
+                    <button class="danger" onclick="modify_watch_list('del')">Supprimer</button>
+                </div>
+            </div>
+        </div>
+        <button class="update-button" onclick="update_state()"> Mettre a Jour</button>
+    </div>
+
+    <script>
+        // fonction pour attendre un peu
+        function sleep(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+        let AUTO_UPDATE = true;  
+        let AUTO_UPDATE_SLEEP_MS = 1; // 1 milli second
+        async function init() {
+            await update_state();
+            while(AUTO_UPDATE == true) {
+                await sleep(AUTO_UPDATE_SLEEP_MS);
+                await update_state();
+            }
+        }
+
+        // fonction principale qui met a jour toute l'interface
+        async function update_state() {
+            try {
+                document.getElementById("status").innerHTML = '<span class="loading"></span> Mise a jour en cours...';
+                
+                // on recupere les donnees du serveur
+                let response = await fetch("/state", {
+                    method: "POST",
+                });
+                let raw_out = await response.text();
+                let out = JSON.parse(raw_out);
+
+                // on prepare la liste des ids surveilles
+                let watch_list_ids = [];
+                for(let i = 0; i < out["watch_list"].length; i++) {
+                    watch_list_ids.push(out["watch_list"][i][0]);
+                }
+
+                // on met a jour l'image de la video
+                if(out["live_video"]) {
+                    document.getElementById("live_video_img").src = out["live_video"];
+                }
+
+                // on affiche les personnes reconnues
+                let recognized_people_elt = document.getElementById("recognized_people");
+                recognized_people_elt.innerHTML = "";
+                
+                if(out["recognized_people"].length === 0) {
+                    recognized_people_elt.innerHTML = '<div class="empty-state">Aucune personne reconnue</div>';
+                } else {
+                    for(let i = 0; i < out["recognized_people"].length; i++) {
+                        let person = out["recognized_people"][i];
+                        let span = document.createElement("span");
+                        span.className = "person-item";
+                        
+                        let name = person[1] == null ? "Inconnu" : person[1];
+                        span.innerText = `${name} (${person[0]})`;
+
+                        // si la personne est dans la watchlist on la met en rouge
+                        if(watch_list_ids.includes(person[0])) {
+                            span.className += " watched";
+                            span.innerHTML = ` ${span.innerText}`;
+                        }
+                        
+                        recognized_people_elt.appendChild(span);
+                    }
+                }
+                
+                document.getElementById("recognized_count").textContent = out["recognized_people"].length;
+
+                // on affiche les inconnus avec leurs photos
+                let unrecognized_people_elt = document.getElementById("unrecognized_people_div");
+                unrecognized_people_elt.innerHTML = "";
+                
+                if(out["unrecognized_people"].length === 0) {
+                    unrecognized_people_elt.innerHTML = '<div class="empty-state">Aucune personne non reconnue</div>';
+                } else {
+                    for(let i = 0; i < out["unrecognized_people"].length; i++) {
+                        let person = out["unrecognized_people"][i];
+                        let div = document.createElement("div");
+                        div.className = "unrecognized-item";
+                        
+                        let img = document.createElement("img");
+                        img.src = person[1];
+                        
+                        let p = document.createElement("p");
+                        p.textContent = `ID: ${person[0]}`;
+                        
+                        div.appendChild(img);
+                        div.appendChild(p);
+                        unrecognized_people_elt.appendChild(div);
+                    }
+                }
+                
+                document.getElementById("unrecognized_count").textContent = out["unrecognized_people"].length;
+
+                // on affiche la watchlist
+                let watch_list_elt = document.getElementById("watch_list");
+                watch_list_elt.innerHTML = "";
+                
+                if(out["watch_list"].length === 0) {
+                    watch_list_elt.innerHTML = '<div class="empty-state">Aucune personne surveillee</div>';
+                } else {
+                    for(let i = 0; i < out["watch_list"].length; i++) {
+                        let person = out["watch_list"][i];
+                        let span = document.createElement("span");
+                        span.className = "person-item watched";
+                        
+                        let name = person[1] == null ? "Inconnu" : person[1];
+                        span.innerHTML = ` ${name} (${person[0]})`;
+                        
+                        watch_list_elt.appendChild(span);
+                    }
+                }
+                
+                document.getElementById("watchlist_count").textContent = out["watch_list"].length;
+
+                // on affiche toutes les personnes connues
+                let known_people_elt = document.getElementById("known_people");
+                known_people_elt.innerHTML = "";
+                
+                if(out["known_people"].length === 0) {
+                    known_people_elt.innerHTML = '<div class="empty-state">Aucune personne enregistree</div>';
+                } else {
+                    for(let i = 0; i < out["known_people"].length; i++) {
+                        let person = out["known_people"][i];
+                        let span = document.createElement("span");
+                        span.className = "person-item";
+                        span.textContent = `${person[1]} (${person[0]})`;
+                        known_people_elt.appendChild(span);
+                    }
+                }
+                
+                document.getElementById("known_count").textContent = out["known_people"].length;
+
+                // on affiche l'heure de la derniere mise a jour
+                let now = new Date().toLocaleTimeString('fr-FR');
+                document.getElementById("status").innerHTML = `Derniere mise a jour : ${now}`;
+                
+            } catch(error) {
+                console.error("Erreur:", error);
+                document.getElementById("status").innerHTML = 'Erreur de connexion au serveur';
+            }
+        }
+
+        // pour donner un nom a quelqu'un qu'on connait pas
+        async function classify() {
+            let ID = document.getElementById("classify_id").value;
+            let val = document.getElementById("classify_name_or_id").value;
+
+            // on verifie que c'est bien un nombre
+            if(! (/^\d+$/.test(ID))) {
+                alert("ID invalide ! Entrez un nombre.");
+                return null;
+            }
+            if(! (/^(\d+|[a-zA-Z]+)$/.test(val))) {
+                alert("Valeur invalide ! Entrez un nom ou un ID.");
+                return null;
+            }
+
+            let url = `/classify?ID=${ID}&val=${val}`;
+            await fetch(url, { method: "POST" });
+            
+            alert("Personne classifiee avec succes !");
+            document.getElementById("classify_id").value = "";
+            document.getElementById("classify_name_or_id").value = "";
+            await update_state();
+        }
+
+        // pour ajouter ou retirer quelqu'un de la watchlist
+        async function modify_watch_list(action) {
+            let ID = document.getElementById("watch_list_input").value;
+            if(! (/^\d+$/.test(ID))) {
+                alert(" ID invalide ! Entrez un nombre.");
+                return null;
+            }
+
+            let url = `/watchlist?ID=${ID}&action=${action}`;
+            await fetch(url, { method: "POST" });
+            
+            let msg = action === 'add' ? "ajoutee a" : "supprimee de";
+            alert(`Personne ${msg} la watch list !`);
+            document.getElementById("watch_list_input").value = "";
+            await update_state();
+        }
+
+        // pour supprimer completement une personne
+        async function delete_id() {
+            let ID = document.getElementById("delete_id").value;
+            if(! (/^\d+$/.test(ID))) {
+                alert("ID invalide ! Entrez un nombre.");
+                return null;
+            }
+
+            // on demande confirmation 
+            if(!confirm(`etes-vous sur de vouloir supprimer l'ID ${ID} ?`)) {
+                return;
+            }
+
+            let url = `/delete?ID=${ID}`;
+            await fetch(url, { method: "POST" });
+            
+            alert("Personne supprimee");
+            document.getElementById("delete_id").value = "";
+            await update_state();
+        }
+
+        // ca demarre tout seul quand la page est chargee
+        window.onload = init;
+    </script>
+</body>
+</html>

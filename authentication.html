@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Systeme d'Authentification Faciale</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            color: #333;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        h1 {
+            text-align: center;
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+
+        .status {
+            text-align: center;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 10px;
+            margin-bottom: 20px;
+            color: white;
+            font-weight: bold;
+            font-size: 1.1em;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            transition: transform 0.2s;
+        }
+
+        .section:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+        }
+
+        .section h2 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.5em;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        #auth_live_video_img {
+            width: 100%;
+            height: auto;
+            border-radius: 10px;
+            border: 3px solid #667eea;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+            background: #000;
+            min-height: 300px;
+            object-fit: cover;
+        }
+
+        .auth-result {
+            padding: 15px;
+            background: white;
+            border-radius: 10px;
+            font-size: 1.2em;
+            text-align: center;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+        }
+
+        .control-panel {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 15px;
+            margin-top: 20px;
+            border: 2px solid #e9ecef;
+        }
+
+        .control-group {
+            margin-bottom: 20px;
+            padding: 15px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .control-group h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 1.2em;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+
+        input[type="number"] {
+            flex: 1;
+            min-width: 150px;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: all 0.3s;
+        }
+
+        input[type="number"]:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        button {
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #51cf66 0%, #37b24d 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: bold;
+            box-shadow: 0 4px 15px rgba(81, 207, 102, 0.3);
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(81, 207, 102, 0.4);
+        }
+
+        @media (max-width: 768px) {
+            .input-group {
+                flex-direction: column;
+            }
+
+            h1 {
+                font-size: 1.8em;
+            }
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s linear infinite;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>Authentification Faciale</h1>
+    <p class="subtitle">Verification de l'identite</p>
+
+    <div class="status" id="status">
+        <span class="loading"></span> Initialisation...
+    </div>
+
+    <!-- Section: Live webcam preview -->
+    <div class="section">
+        <h2>Camera en direct</h2>
+        <img id="auth_live_video_img" src="" alt="Video en direct"/>
+    </div>
+
+    <!-- Section: Claimed ID input -->
+    <div class="section control-panel">
+        <div class="control-group">
+            <h3>Verifier l'identite</h3>
+            <div class="input-group">
+                <input type="number" id="claimed_id" placeholder="ID revendique"/>
+                <button class="success" onclick="authenticate()">Authentifier</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Section: Authentication result -->
+    <div class="section">
+        <h2>Resultat de l'authentification</h2>
+        <div class="auth-result" id="auth_result">Aucune tentative</div>
+    </div>
+</div>
+
+<script>
+
+    // Main authentication function
+    async function authenticate() {
+        let claimedID = document.getElementById("claimed_id").value;
+
+        if (!/^\d+$/.test(claimedID)) {
+            alert("ID invalide ! Entrez un nombre.");
+            return;
+        }
+
+        document.getElementById("status").innerHTML = '<span class="loading"></span> Verification en cours...';
+
+        try {
+            let url = `/verify?claimed_id=${claimedID}`;
+            let response = await fetch(url, {method: "POST"});
+            let raw_out = await response.text();
+            let out = JSON.parse(raw_out);
+
+            // Example: out = { result: "ACCEPT", confidence: 0.92 }
+            let resultText = `${out.result}`;
+
+            if (out["live_video"]) {
+                document.getElementById("auth_live_video_img").src = out["live_video"];
+            }
+
+            if(out.confidence !== undefined) {
+                resultText += ` (Confiance: ${(100 - (out.confidence/2)*100).toFixed(1)}%)`;
+            }
+
+            let resultDiv = document.getElementById("auth_result");
+            resultDiv.textContent = resultText;
+
+            document.getElementById("status").innerHTML = 'Derniere verification effectuee';
+        } catch(error) {
+            console.error("Erreur auth:", error);
+            document.getElementById("auth_result").textContent = "Erreur de connexion au serveur";
+            document.getElementById("status").innerHTML = 'Erreur';
+        }
+    }
+
+
+    window.onload = init;
+</script>
+</body>
+</html>
